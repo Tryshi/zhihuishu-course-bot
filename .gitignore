@@ -1,0 +1,22 @@
+# 运行产物（含登录态与个人进度）
+data/
+profiles/
+logs/
+
+# 个人配置（含真实 course_url / 账号），提交版只保留占位符
+config.yaml
+config.local.yaml
+configs/*.local.yaml
+
+# 生成的快捷方式（含本机绝对路径）
+*.lnk
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# 编辑器
+.vscode/
+.idea/
+*.swp

@@ -1,0 +1,118 @@
+# ═══════════════════════════════════════════════════════════════════
+#  coursebot 配置模板
+#  用法：cp config.example.yaml config.yaml 然后按注释替换占位符
+#  环境变量可覆盖：CB_TARGET_URL / CB_ACCOUNT_ID / CB_COURSE_ID
+# ═══════════════════════════════════════════════════════════════════
+
+# ── 必填占位 ──────────────────────────────────────────────────────
+target_url: "https://TARGET_URL/login"
+course_url: "https://TARGET_URL/course/COURSE_ID"
+account_id: "ACCOUNT_ID"
+course_id: "COURSE_ID"
+
+# ── 路径 ──────────────────────────────────────────────────────────
+paths:
+  data_root: "data"
+  profile_root: "profiles"
+
+# ── 登录 ──────────────────────────────────────────────────────────
+# manual：首次运行弹出浏览器，你自己扫码/输密码，cookie 自动落到 profile。
+# form  ：全自动填表（需要表单选择器，且有验证码时会失败）。
+login:
+  mode: "manual"
+  username: "USERNAME"
+  password: "PASSWORD"
+  username_sel: "#username"
+  password_sel: "#password"
+  submit_sel: "#login-btn"
+
+# ── 代理：每账号固定出口，绝不轮换 ────────────────────────────────
+proxy:
+  enabled: false
+  server: "http://HOST:PORT"
+  username: "PROXY_USER"
+  password: "PROXY_PASS"
+
+# ── 节律与配额 ────────────────────────────────────────────────────
+schedule:
+  daily_task_limit: 8            # 单账号每日任务上限，宁少勿多
+  session_max_minutes: 35        # 单次连续会话时长
+  session_idle_minutes: [5, 15]  # 会话之间的强制空闲
+  active_hours: [9, 24]          # 只在这些小时干活（跨零点写 [22, 3]）
+  jitter_seconds: [0, 420]       # 起始随机延迟
+
+# ── 拟人参数 ──────────────────────────────────────────────────────
+human:
+  mouse_points: [18, 40]         # 每次移动的轨迹采样点数
+  click_offset_px: [3, 8]        # 点击坐标偏离元素中心的范围
+  typing_mean_ms: 120            # 按键间隔均值（对数正态）
+  typing_sigma: 0.35             # 间隔方差，越大越"手抖"
+  read_pause_s: [1.5, 12.0]      # 阅读停顿区间
+  error_rate: 0.05               # 打错字概率（含退格重打）
+  wrong_answer_rate: 0.05        # 故意答错比例 —— 全对是最大特征
+  video_speed: [1.0, 1.0]        # 播放倍速；平台支持就填 1.5，脚本会点它自带的控件
+  quiz_think_s: [2.0, 4.5]       # 课中弹题的思考时长（弹题挡着播放，别太长）
+
+# ── 答题 ──────────────────────────────────────────────────────────
+solver:
+  bank_path: "data/bank.sqlite3"
+  manual_queue: "data/manual_queue.jsonl"
+  llm:
+    enabled: false
+    base_url: "https://api.OPENAI_COMPATIBLE/v1/chat/completions"
+    model: "MODEL_NAME"
+    api_key_env: "LLM_API_KEY"   # 只从环境变量读，不写进配置
+    min_confidence: 0.6
+    timeout_s: 45
+
+# ── 内容 ──────────────────────────────────────────────────────────
+content:
+  discussion_text: "按课程要求完成本节学习，重点整理了对该知识点的理解与疑问，后续继续跟进。"
+
+# ── 选择器（平台改版只改这里）─────────────────────────────────────
+selectors:
+  course_list: ".course-item"
+  task_row: ".chapter-item"
+  task_title: ".chapter-title"
+  task_type_attr: "data-type"
+  task_done_class: "is-done"
+  play_btn: ".vjs-big-play-btn"
+  video_el: "video"
+  quiz_entry: ".quiz-btn"
+  question_text: ".question-title"
+  option: ".option-item"
+  submit: ".submit-btn"
+  next: ".next-btn"
+  discussion_box: "textarea.reply-input"
+  discussion_submit: "button.post-btn"
+  progress_text: ".progress-value"
+  max_questions: 40
+  # 课中弹层：视频播到一半弹出来的题 / 确认框
+  popup_question: ".popup-question"
+  popup_option: ".popup-option"
+  popup_submit: ".popup-submit"
+  popup_continue: ".popup-continue"
+  # 出现即熔断：验证码弹窗 / 异常提示 / 人脸核验
+  suspend_overlay: ".captcha-modal, .risk-tip, .face-verify"
+
+# ── 风控自检 ──────────────────────────────────────────────────────
+guard:
+  check_webdriver: true
+  check_cdp_leak: true
+  check_focus: true
+  max_consecutive_failures: 3
+  console_patterns:
+    - "risk"
+    - "abnormal"
+    - "captcha"
+    - "verify"
+    - "code:-1"
+    - "风控"
+    - "验证"
+
+# ── 模拟模式 ──────────────────────────────────────────────────────
+simulate:
+  tasks: 6
+  speed: 0.02      # 时间缩放：0.02 ≈ 50 倍速，仅影响等待时长
+  seed: 7
+  time_scale: 1.0

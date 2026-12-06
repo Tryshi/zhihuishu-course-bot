@@ -1,0 +1,9 @@
+# 模拟模式（--simulate）零依赖，不需要安装任何东西。
+
+# 真实浏览器模式所需：
+playwright>=1.44
+# 反检测补丁版 playwright，安装后 browser.py 会优先使用它：
+# patchright>=1.49
+
+# 可选：让配置支持完整 YAML（未安装时使用内置迷你解析器）
+# pyyaml>=6.0

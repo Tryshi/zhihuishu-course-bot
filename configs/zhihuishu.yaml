@@ -1,0 +1,127 @@
+# ═══════════════════════════════════════════════════════════════════
+#  智慧树（zhihuishu.com）预设
+#
+#  用法：
+#    python tools\probe.py --profile zhihuishu   ← 先跑这个，拿到 courseId 和真实选择器
+#    .\start.ps1 -Real -Config configs\zhihuishu.yaml -Once
+#
+#  ⚠ selectors 里带「校准」注释的项是通用猜测值，必须用 probe 的输出覆盖。
+#    智慧树改版很频繁，选择器不对就会一直 task_missing / video_not_found。
+# ═══════════════════════════════════════════════════════════════════
+
+# ── 入口 ──────────────────────────────────────────────────────────
+# 登录页：手动扫码登录，cookie 落到 profiles/zhihuishu/
+target_url: "https://passport.zhihuishu.com/login"
+# 学习页：把 ?recruitAndCourseId= 后面那串换成你自己课程的 id
+course_url: "https://studyvideoh5.zhihuishu.com/stuStudy?recruitAndCourseId=YOUR_RECRUIT_AND_COURSE_ID"
+
+account_id: "zhihuishu"
+course_id: "YOUR_RECRUIT_AND_COURSE_ID"
+
+paths:
+  data_root: "data"
+  profile_root: "profiles"
+
+login:
+  # none = 已经用 tools\open_chrome.ps1 手动登录过，直接用现有 session
+  # manual = 脚本自己开浏览器，等你扫码后回车
+  mode: "none"
+
+proxy:
+  enabled: false
+  server: "http://HOST:PORT"
+  username: "PROXY_USER"
+  password: "PROXY_PASS"
+
+# ── 节律：智慧树对「一天刷完」的进度曲线很敏感，宁慢勿快 ───────────
+schedule:
+  daily_task_limit: 6
+  session_max_minutes: 35
+  session_idle_minutes: [10, 25]
+  active_hours: [9, 23]
+  jitter_seconds: [30, 600]
+
+human:
+  mouse_points: [20, 45]
+  click_offset_px: [3, 7]
+  typing_mean_ms: 130
+  typing_sigma: 0.38
+  read_pause_s: [2.0, 14.0]
+  error_rate: 0.04
+  wrong_answer_rate: 0.06
+  # 智慧树播放器自带 1.25x / 1.5x 倍速入口，走它自己的控件更安全
+  # （脚本会按文本找「1.5x」按钮，不依赖具体 class）
+  video_speed: [1.5, 1.5]
+  # 课中弹题会挡住播放，思考时间要短
+  quiz_think_s: [2.0, 4.5]
+
+solver:
+  bank_path: "data/bank.sqlite3"
+  manual_queue: "data/manual_queue.jsonl"
+  llm:
+    enabled: false
+    base_url: "https://api.OPENAI_COMPATIBLE/v1/chat/completions"
+    model: "MODEL_NAME"
+    api_key_env: "LLM_API_KEY"
+    min_confidence: 0.6
+    timeout_s: 45
+
+content:
+  discussion_text: "结合本节内容，梳理了核心概念与实际应用场景，并记录了几点待验证的疑问，后续继续跟进。"
+
+# ── 选择器：全部需 probe 校准 ─────────────────────────────────────
+selectors:
+  # ── 课程目录（按真实 DOM 校准）──
+  course_list: ".box-right"                 # 右侧目录面板
+  task_row: ".clearfix.video"               # 目录里的一个节点
+  task_title: ".cataloguediv-c"             # 节点标题（含 "73% 00:01:38"）
+  task_type_attr: "data-type"
+  task_type_default: "video"                # 认不出类型时按视频处理
+  task_done_class: "time_icofinish"         # 全对勾=已完成；time_ico_half=半对勾
+  # ── 播放器（video.js）──
+  play_btn: ".vjs-play-control"
+  video_el: "video"
+  # ── 章节测验 ──
+  quiz_entry: ".quiz-btn"
+  question_text: ".subject_describe"
+  option: ".subject_node"
+  submit: ".nodeBtn .btn"
+  next: ".next-btn"
+  # ── 讨论 ──
+  discussion_box: "textarea"
+  discussion_submit: ".btn-post"
+  progress_text: ".cataloguediv-c"
+  max_questions: 40
+  # ── 课中弹题（.dialog-test）—— 用真实 DOM 校准过 ──
+  popup_question: ".dialog-test .topic-title"
+  popup_option: ".dialog-test .topic-item"
+  popup_option_text: ".dialog-test .item-topic"
+  popup_submit: ".dialog-test .btn-next"
+  popup_close: ".dialog-test .el-dialog__headerbtn"
+  # ── “继续学习”确认框 ──
+  popup_continue: ".el-dialog__footer .el-button--primary"
+  # ── 熔断：易盾验证码 / 人脸核验
+  #    注意 dialog-warn（课程提醒）是普通弹窗，不熔断
+  suspend_overlay: ".yidun_popup, .yidun_modal, .face-verify"
+
+guard:
+  check_webdriver: true
+  check_cdp_leak: true
+  check_focus: true
+  max_consecutive_failures: 2      # 智慧树失败两次基本就是结构变了，早点停
+  console_patterns:
+    - "risk"
+    - "abnormal"
+    - "captcha"
+    - "yidun"
+    - "verify"
+    - "风控"
+    - "异常"
+    - "验证"
+
+simulate:
+  tasks: 6
+  speed: 0.02
+  seed: 7
+  time_scale: 1.0
+  seed_bank: true
