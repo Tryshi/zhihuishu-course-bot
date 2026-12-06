@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  selftest:
+    name: 自检 + 模拟 (${{ matrix.os }} / py${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ['3.9', '3.12']
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: 语法编译检查
+        run: python -m compileall -q coursebot tools run.py selftest.py
+
+      - name: 自检（36 项，无需浏览器）
+        run: python selftest.py
+
+      - name: 模拟模式全流程（无需浏览器）
+        run: python run.py --simulate --no-jitter --quiet
+
+      - name: 配置文件可解析
+        run: |
+          python -c "from coursebot.config import Config; c=Config.load('configs/zhihuishu.yaml'); assert c.get('selectors.task_row'), 'selectors 缺失'; print('config ok')"
+
+  docs:
+    name: 文档与占位符检查
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 不应提交运行产物
+        run: |
+          fail=0
+          for p in data profiles logs config.yaml; do
+            if [ -e "$p" ]; then echo "::error::不应提交 $p"; fail=1; fi
+          done
+          if ls *.lnk >/dev/null 2>&1; then echo "::error::不应提交 .lnk 快捷方式"; fail=1; fi
+          exit $fail
+
+      - name: 不应包含本机绝对路径
+        run: |
+          if grep -rIn --include='*.py' --include='*.ps1' --include='*.yaml' --include='*.md' \
+               -e 'C:\\Users\\' -e 'Users\\[A-Za-z0-9_]*\\Documents' . ; then
+            echo "::error::发现本机绝对路径"
+            exit 1
+          fi
+          echo "未发现本机路径"
+
+      - name: PowerShell 脚本必须带 UTF-8 BOM
+        run: |
+          # Windows PowerShell 5.1 会按 ANSI 读取无 BOM 文件，中文注释会导致解析错误
+          fail=0
+          for f in $(git ls-files '*.ps1'); do
+            bom=$(head -c3 "$f" | od -An -tx1 | tr -d ' \n')
+            if [ "$bom" != "efbbbf" ]; then
+              echo "::error file=$f::缺少 UTF-8 BOM（PS 5.1 需要）"
+              fail=1
+            fi
+          done
+          exit $fail
