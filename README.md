@@ -2,7 +2,7 @@
 
 <!-- CI 徽章，用户名已填 -->
 [![CI](https://github.com/Tryshi/coursebot/actions/workflows/ci.yml/badge.svg)](https://github.com/Tryshi/coursebot/actions/workflows/ci.yml)
-[![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)]()
+[![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)]()
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-lightgrey.svg)]()
 
@@ -83,7 +83,7 @@
 ### 环境
 
 - Windows 10/11 + 已安装的 Chrome
-- Python 3.9+（脚本会自动在 PATH、`py` 启动器、常见安装目录里找）
+- Python 3.10+（脚本会自动在 PATH、`py` 启动器、常见安装目录里找；CI 覆盖 3.10 / 3.12）
 
 ### 一条命令跑起来
 

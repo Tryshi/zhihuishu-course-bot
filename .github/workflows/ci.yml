@@ -6,6 +6,11 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Windows runner 默认是 cp1252，Python 打印中文会 UnicodeEncodeError
+env:
+  PYTHONIOENCODING: utf-8
+  PYTHONUTF8: "1"
+
 jobs:
   selftest:
     name: 自检 + 模拟 (${{ matrix.os }} / py${{ matrix.python }})
@@ -14,7 +19,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        python: ['3.9', '3.12']
+        python: ['3.10', '3.12']
 
     steps:
       - uses: actions/checkout@v4
